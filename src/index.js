@@ -607,7 +607,7 @@ export class DownloaderHelper extends EventEmitter {
 
             if (this.__opts.forceResume) {
                 this.__isResumable = true;
-            } else if (response.headers.hasOwnProperty('accept-ranges') &&
+            } else if ('accept-ranges' in response.headers &&
                 response.headers['accept-ranges'] !== 'none') {
                 this.__isResumable = true;
             }
@@ -710,7 +710,7 @@ export class DownloaderHelper extends EventEmitter {
         const redirectCodes = [301, 302, 303, 307, 308];
         return (
             redirectCodes.includes(response.statusCode) &&
-            response.headers.hasOwnProperty('location') &&
+            'location' in response.headers &&
             response.headers.location
         );
     }
@@ -924,7 +924,7 @@ export class DownloaderHelper extends EventEmitter {
         const fileNameWithQuotesRegExp = /.*filename="(.*?)";?/i // match everything inside the quotes behind a case-insensitive `filename=`
         const fileNameWithoutQuotesRegExp = /.*filename=([^"].+?[^"])(?:(?:;)|$)/i // match everything immediately after `filename=` that isn't surrounded by quotes and is followed by either a `;` or the end of the string
 
-        const ContentDispositionHeaderExists = headers.hasOwnProperty('content-disposition')
+        const ContentDispositionHeaderExists = 'content-disposition' in headers
         const fileNameAndEncodingMatch = !ContentDispositionHeaderExists ? null : headers['content-disposition'].match(fileNameAndEncodingRegExp)
         const fileNameWithQuotesMatch = (!ContentDispositionHeaderExists || fileNameAndEncodingMatch) ? null : headers['content-disposition'].match(fileNameWithQuotesRegExp)
         const fileNameWithoutQuotesMatch = (!ContentDispositionHeaderExists || fileNameAndEncodingMatch || fileNameWithQuotesMatch) ? null : headers['content-disposition'].match(fileNameWithoutQuotesRegExp)
