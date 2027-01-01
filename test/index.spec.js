@@ -17,7 +17,8 @@ function getRequestFn(requestOptions) {
             on: jest.fn(),
             pipe: jest.fn(),
             statusCode: requestOptions.statusCode || 200,
-            headers: requestOptions.headers || {},
+            // Node 27 gives headers without a prototype
+            headers: Object.assign(Object.create(null), requestOptions.headers),
             unpipe: jest.fn(),
             destroy: jest.fn(),
         });
@@ -422,6 +423,29 @@ describe('DownloaderHelper', function () {
                 expect(info.total).to.be.null;
                 done();
             });
+        });
+
+        it("follows a redirect", function (done) {
+            const redirectURL = 'https://proof.ovh.net/files/other.dat';
+            fs.createWriteStream.mockReturnValue({ on: jest.fn() });
+            https.request.mockImplementationOnce(getRequestFn({
+                statusCode: 302,
+                headers: { 'location': redirectURL }
+            }));
+            https.request.mockImplementationOnce(getRequestFn({
+                statusCode: 200,
+                headers: { 'content-disposition': 'attachment; filename="name.dat"' }
+            }));
+            const onRedirected = jest.fn();
+            const dl = new DownloaderHelper(downloadURL, __dirname, { override: true });
+            dl.on('error', done);
+            dl.on('redirected', onRedirected);
+            dl.on('download', downloadInfo => {
+                expect(onRedirected.mock.calls).to.deep.equal([[redirectURL, downloadURL]]);
+                expect(downloadInfo.fileName).to.equal('name.dat');
+                done();
+            });
+            dl.start().catch(done);
         });
 
         it("performs retry when the request fails", function (done) {
